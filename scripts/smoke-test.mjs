@@ -28,7 +28,14 @@ globalThis.Node = window.Node;
 Object.defineProperty(globalThis, "navigator", { value: window.navigator, configurable: true });
 
 window.React = React;
-window.ReactDOM = await import("react-dom/client");
+const reactDOMClient = await import("react-dom/client");
+let mountedReactRoot;
+window.ReactDOM = {
+  createRoot: (...args) => {
+    mountedReactRoot = reactDOMClient.createRoot(...args);
+    return mountedReactRoot;
+  },
+};
 window.eval(bundle);
 
 const root = window.document.getElementById("root");
@@ -48,4 +55,8 @@ assert.ok(root.querySelector("img[src='logo-mark-transparent.png']"), "Logo must
 assert.ok(root.querySelector("form button[type='submit']"), "Contact form submit button must remain");
 assert.ok(root.querySelector("a[href*='entrenadora-running-online.html']"), "SEO service link must remain");
 console.log("PASS: Hero, images, navigation, contact form, service links and SEO fallback are present.");
+// Let effects finish, then unmount React before closing the DOM test environment.
+await new Promise((resolve) => setTimeout(resolve, 200));
+const { flushSync } = await import("react-dom");
+flushSync(() => mountedReactRoot.unmount());
 window.close();
