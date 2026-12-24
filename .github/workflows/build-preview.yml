@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: website-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   compile-and-test:
     runs-on: ubuntu-latest
@@ -34,6 +38,12 @@ jobs:
       - name: Smoke-test render and main functionality
         run: npm test
 
+      - name: Install browser for mobile and desktop checks
+        run: npx playwright install --with-deps chromium
+
+      - name: Check real browser rendering
+        run: npm run test:browser
+
       - name: Save preview as build artifact
         uses: actions/upload-artifact@v4
         with:
@@ -41,6 +51,7 @@ jobs:
           path: |
             index.html
             dist/app.min.js
+            artifacts/*.png
           retention-days: 7
 
       - name: Commit only verified generated assets to the test branch
