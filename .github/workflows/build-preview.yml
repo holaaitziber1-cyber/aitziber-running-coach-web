@@ -1,9 +1,9 @@
-name: Build and verify faster website (test branch)
+name: Test homepage font loading optimization
 
 on:
   push:
     branches:
-      - mejora-velocidad
+      - optimizar-fuentes-lcp
   workflow_dispatch:
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
       - name: Checkout the test branch
         uses: actions/checkout@v4
         with:
-          ref: mejora-velocidad
+          ref: optimizar-fuentes-lcp
           persist-credentials: true
 
       - name: Set up Node
@@ -63,5 +63,5 @@ jobs:
             echo "Generated assets already up-to-date"
           else
             git commit -m "Build verified production frontend [skip ci]"
-            git push origin HEAD:mejora-velocidad
+            git push origin HEAD:optimizar-fuentes-lcp
           fi
