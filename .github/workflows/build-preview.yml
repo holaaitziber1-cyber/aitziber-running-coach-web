@@ -1,0 +1,67 @@
+name: Build and verify faster website (test branch)
+
+on:
+  push:
+    branches:
+      - mejora-velocidad
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: website-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the test branch
+        uses: actions/checkout@v4
+        with:
+          ref: mejora-velocidad
+          persist-credentials: true
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pinned build dependencies
+        run: npm install --no-audit --no-fund --no-package-lock
+
+      - name: Compile the JSX once, ahead of browser loads
+        run: npm run build
+
+      - name: Smoke-test render and main functionality
+        run: npm test
+
+      - name: Install browser for mobile and desktop checks
+        run: npx playwright install --with-deps chromium
+
+      - name: Check real browser rendering
+        run: npm run test:browser
+
+      - name: Save preview as build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: optimized-website-test
+          path: |
+            index.html
+            dist/app.min.js
+            artifacts/*.png
+          retention-days: 7
+
+      - name: Commit only verified generated assets to the test branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html dist/app.min.js
+          if git diff --cached --quiet; then
+            echo "Generated assets already up-to-date"
+          else
+            git commit -m "Build verified production frontend [skip ci]"
+            git push origin HEAD:mejora-velocidad
+          fi
