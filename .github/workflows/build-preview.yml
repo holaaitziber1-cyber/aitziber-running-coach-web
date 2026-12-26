@@ -1,9 +1,9 @@
-name: Build and verify faster website (test branch)
+name: Validate professional trust and testimonials links
 
 on:
   push:
     branches:
-      - mejora-velocidad
+      - seo-confianza-profesional
   workflow_dispatch:
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
       - name: Checkout the test branch
         uses: actions/checkout@v4
         with:
-          ref: mejora-velocidad
+          ref: seo-confianza-profesional
           persist-credentials: true
 
       - name: Set up Node
@@ -63,5 +63,5 @@ jobs:
             echo "Generated assets already up-to-date"
           else
             git commit -m "Build verified production frontend [skip ci]"
-            git push origin HEAD:mejora-velocidad
+            git push origin HEAD:seo-confianza-profesional
           fi
