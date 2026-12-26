@@ -52,6 +52,26 @@ try {
     console.log("PASS " + label + " " + JSON.stringify(stats));
     await page.close();
   }
+
+  // Verify that commercial landing pages send visitors to the correctly
+  // preselected form, without submitting any private data.
+  const contactPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  for (const [service, expected, landing] of [
+    ["entreno", "Sólo entrenamiento", "entrenadora-running-online.html"],
+    ["nutri", "Sólo nutrición", "nutricionista-deportiva-corredores.html"],
+  ]) {
+    await contactPage.goto(url + "index.html?servicio=" + service + "#contacto", { waitUntil: "domcontentloaded" });
+    await contactPage.locator('#root form input[name="interes"]').waitFor({ state: "attached", timeout: 45000 });
+    assert.equal(await contactPage.locator('#root form input[name="interes"]').inputValue(), expected,
+      service + ": correct service should be selected");
+    assert.equal(await contactPage.locator('#root form button[aria-pressed="true"]').filter({ hasText: expected }).count(), 1);
+    await contactPage.waitForFunction(() => window.scrollY > 50, null, { timeout: 15000 });
+    await contactPage.goto(url + landing, { waitUntil: "domcontentloaded" });
+    assert.ok(await contactPage.locator('a[href="index.html?servicio=' + service + '#contacto"]').count() >= 2,
+      landing + ": commercial CTAs must lead to the preselected form");
+    console.log("PASS contact funnel: " + landing + " -> " + expected);
+  }
+  await contactPage.close();
 } finally {
   if (browser) await browser.close();
   server.kill("SIGTERM");
