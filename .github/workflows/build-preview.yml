@@ -1,9 +1,9 @@
-name: Test inquiry source labels without real submissions
+name: Build and verify faster website (test branch)
 
 on:
   push:
     branches:
-      - identificar-origen-consultas
+      - mejora-velocidad
   workflow_dispatch:
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
       - name: Checkout the test branch
         uses: actions/checkout@v4
         with:
-          ref: identificar-origen-consultas
+          ref: mejora-velocidad
           persist-credentials: true
 
       - name: Set up Node
@@ -63,5 +63,5 @@ jobs:
             echo "Generated assets already up-to-date"
           else
             git commit -m "Build verified production frontend [skip ci]"
-            git push origin HEAD:identificar-origen-consultas
+            git push origin HEAD:mejora-velocidad
           fi
