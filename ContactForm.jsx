@@ -51,7 +51,14 @@ const blurStyle = (e) => {
 const WEB3FORMS_KEY = "e9a2f01d-6903-4eb0-93a8-1d82988c4eb0";
 
 function ContactForm() {
-  const [interest, setInterest] = useState("integrado");
+  // Conserva una elección explícita del servicio al llegar desde su página.
+  // Los demás enlaces siguen mostrando la modalidad combinada por defecto.
+  const [interest, setInterest] = useState(() => {
+    const servicio = new URLSearchParams(window.location.search).get("servicio");
+    return ["entreno", "nutri", "puntual", "nose", "integrado"].includes(servicio)
+      ? servicio
+      : "integrado";
+  });
   const [distance, setDistance] = useState("21K");
   const [status, setStatus] = useState("idle"); // idle | sending | sent | error
   const [errorMsg, setErrorMsg] = useState("");
