@@ -4,6 +4,8 @@ const SERVICE_PILLARS = [
   {
     icon: "stopwatch",
     title: "Entrenamiento personalizado",
+    href: "entrenadora-running-online.html",
+    linkLabel: "Conoce el entrenamiento de running online",
     body: "Rodajes, series, fuerza y descansos. Una planificación que respeta tu nivel real, tu calendario y tu evolución — no la del plan de la revista.",
     metric: "z1 → z5",
     metricLabel: "5 zonas de esfuerzo",
@@ -11,6 +13,8 @@ const SERVICE_PILLARS = [
   {
     icon: "plate",
     title: "Nutrición deportiva",
+    href: "nutricionista-deportiva-corredores.html",
+    linkLabel: "Descubre la nutrición para corredores",
     body: "Cómo comer para entrenar, recuperar y competir. Energía estable, digestiones tranquilas y composición corporal sin dietas restrictivas.",
     metric: "tu plato",
     metricLabel: "adaptado a tu semana",
@@ -84,9 +88,9 @@ function Services() {
             textWrap: "pretty",
             justifySelf: "end",
           }}>
-            No es entrenamiento por un lado y nutrición por otro. Es un único
-            sistema: cada pilar habla con el resto, porque tu cuerpo no funciona
-            por compartimentos.
+            El entrenamiento y la nutrición se complementan, pero tú eliges lo
+            que necesitas. Puedes trabajar conmigo solo el entrenamiento, solo
+            la nutrición o combinar ambos servicios para preparar tu objetivo.
           </p>
         </div>
 
@@ -168,6 +172,24 @@ function Services() {
               <p style={{ fontSize: 14.5, lineHeight: 1.55, color: "var(--fg)", margin: 0 }}>
                 {it.body}
               </p>
+
+              {it.href && (
+                <a
+                  href={it.href}
+                  style={{
+                    alignSelf: "flex-start",
+                    fontFamily: "var(--font-display)",
+                    fontWeight: 700,
+                    fontSize: 13,
+                    lineHeight: 1.5,
+                    color: "var(--espresso-700)",
+                    textDecoration: "underline",
+                    textUnderlineOffset: 4,
+                  }}
+                >
+                  {it.linkLabel} →
+                </a>
+              )}
 
               {/* metric chip — gives every card a "data point" */}
               <div style={{
