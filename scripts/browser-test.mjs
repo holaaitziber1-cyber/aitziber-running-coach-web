@@ -53,24 +53,52 @@ try {
     await page.close();
   }
 
-  // Verify that commercial landing pages send visitors to the correctly
-  // preselected form, without submitting any private data.
+  // Commercial contact funnels are tested with synthetic data only.
+  // The form request is intercepted, so no message reaches the real inbox.
   const contactPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  for (const [service, expected, landing] of [
-    ["entreno", "Sólo entrenamiento", "entrenadora-running-online.html"],
-    ["nutri", "Sólo nutrición", "nutricionista-deportiva-corredores.html"],
+  let formPost = null;
+  await contactPage.route("https://api.web3forms.com/submit", async (route) => {
+    formPost = route.request().postData();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ success: true }),
+    });
+  });
+  for (const [service, expected, origin, sourceLabel, landing] of [
+    ["entreno", "Sólo entrenamiento", "pagina-entrenamiento", "Página de entrenamiento online", "entrenadora-running-online.html"],
+    ["nutri", "Sólo nutrición", "pagina-nutricion", "Página de nutrición deportiva", "nutricionista-deportiva-corredores.html"],
   ]) {
-    await contactPage.goto(url + "index.html?servicio=" + service + "#contacto", { waitUntil: "domcontentloaded" });
+    const target = "index.html?servicio=" + service + "&origen=" + origin + "#contacto";
+    await contactPage.goto(url + landing, { waitUntil: "domcontentloaded" });
+    assert.ok(await contactPage.locator('a[href="' + target + '"]').count() >= 2,
+      landing + ": service CTA should lead to tagged contact form");
+    await contactPage.locator('a[href="' + target + '"]').first().click();
     await contactPage.locator('#root form input[name="interes"]').waitFor({ state: "attached", timeout: 45000 });
-    assert.equal(await contactPage.locator('#root form input[name="interes"]').inputValue(), expected,
-      service + ": correct service should be selected");
+    assert.equal(new URL(contactPage.url()).searchParams.get("origen"), origin);
+    assert.equal(await contactPage.locator('#root form input[name="interes"]').inputValue(), expected);
+    assert.equal(await contactPage.locator('#root form input[name="origen_consulta"]').inputValue(), sourceLabel);
+    assert.match(await contactPage.locator('#root form input[name="subject"]').inputValue(), /Nueva consulta web/);
     assert.equal(await contactPage.locator('#root form button[aria-pressed="true"]').filter({ hasText: expected }).count(), 1);
     await contactPage.waitForFunction(() => window.scrollY > 50, null, { timeout: 15000 });
-    await contactPage.goto(url + landing, { waitUntil: "domcontentloaded" });
-    assert.ok(await contactPage.locator('a[href="index.html?servicio=' + service + '#contacto"]').count() >= 2,
-      landing + ": commercial CTAs must lead to the preselected form");
-    console.log("PASS contact funnel: " + landing + " -> " + expected);
+    await contactPage.locator('#root form input[name="nombre"]').fill("Prueba");
+    await contactPage.locator('#root form input[name="email"]').fill("prueba@example.invalid");
+    await contactPage.locator('#root form input[name="telefono"]').fill("600000000");
+    await contactPage.locator('#root form textarea[name="mensaje"]').fill("Mensaje de prueba automatizada sin información real.");
+    await contactPage.locator('#root form input[name="aceptacion_privacidad"]').check();
+    formPost = null;
+    await contactPage.locator('#root form button[type="submit"]').click();
+    await contactPage.locator("#root").getByText("Recibido. Te respondo en menos de 24 horas.").waitFor();
+    assert.ok(formPost && formPost.includes(sourceLabel), "Source label must be sent to provider");
+    assert.ok(formPost.includes('name="origen_consulta"'), "Source field must be part of POST");
+    assert.ok(formPost.includes(expected), "Service selection must be part of POST");
+    assert.ok(formPost.includes('name="subject"'), "Inbox message must include a subject");
+    console.log("PASS tagged form POST (mocked): " + landing + " -> " + sourceLabel);
   }
+  await contactPage.goto(url + "index.html#contacto", { waitUntil: "domcontentloaded" });
+  await contactPage.locator('#root form input[name="origen_consulta"]').waitFor({ state: "attached", timeout: 45000 });
+  assert.equal(await contactPage.locator('#root form input[name="origen_consulta"]').inputValue(),
+    "Portada / acceso sin origen identificado");
   await contactPage.close();
 
   // Check visible trust evidence and navigation from the two service pages.
