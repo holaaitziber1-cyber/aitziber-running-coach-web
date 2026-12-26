@@ -72,6 +72,30 @@ try {
     console.log("PASS contact funnel: " + landing + " -> " + expected);
   }
   await contactPage.close();
+
+  // Check visible trust evidence and navigation from the two service pages.
+  for (const [label, viewport] of [
+    ["mobile", { width: 390, height: 844 }],
+    ["desktop", { width: 1440, height: 900 }],
+  ]) {
+    const page = await browser.newPage({ viewport });
+    for (const landing of ["entrenadora-running-online.html", "nutricionista-deportiva-corredores.html"]) {
+      await page.goto(url + landing, { waitUntil: "domcontentloaded" });
+      assert.equal(await page.locator('a[href="index.html#testimonios"]').count(), 1,
+        landing + ": published testimonials link");
+      assert.equal(await page.locator('a[href*="redentrenadores.com/entrenador-personal/aitziber-mendibil-cortes-online"]').count(), 1,
+        landing + ": external professional profile");
+      assert.ok(await page.locator(".svc-faq details").count() >= 7, landing + ": useful FAQs");
+      assert.ok(await page.locator("h1").isVisible(), landing + ": visible primary headline");
+      const dims = await page.evaluate(() => ({
+        viewport: window.innerWidth,
+        pageWidth: document.documentElement.scrollWidth,
+      }));
+      assert.ok(dims.pageWidth <= dims.viewport + 2, landing + ": unexpected horizontal overflow " + JSON.stringify(dims));
+      console.log("PASS trust links: " + landing + " / " + label);
+    }
+    await page.close();
+  }
 } finally {
   if (browser) await browser.close();
   server.kill("SIGTERM");
