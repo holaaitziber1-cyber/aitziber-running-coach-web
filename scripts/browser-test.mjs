@@ -36,6 +36,8 @@ try {
     await page.locator("#root form button[type=submit]").waitFor({ state: "attached" });
     assert.match(await page.locator("#root h1").innerText(), /Corre.*más rápido/);
     assert.ok(await page.locator("#root nav a").count() > 2);
+    assert.equal(await page.locator('#metodo a[href="entrenadora-running-online.html"]').count(), 1, "Training service link from method cards");
+    assert.equal(await page.locator('#metodo a[href="nutricionista-deportiva-corredores.html"]').count(), 1, "Nutrition service link from method cards");
     assert.ok(await page.locator("#root img[src='race-urban-white.jpg']").count() > 0);
     assert.ok(await page.locator("#root img[src='logo-mark-transparent.png']").count() > 0);
     assert.equal(errors.length, 0, label + ": uncaught browser errors: " + errors.join(" | "));
