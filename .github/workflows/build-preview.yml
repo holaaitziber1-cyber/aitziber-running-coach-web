@@ -1,9 +1,9 @@
-name: Build and verify faster website (test branch)
+name: Validate commercial contact navigation
 
 on:
   push:
     branches:
-      - mejora-velocidad
+      - mejoras-contacto-servicios
   workflow_dispatch:
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
       - name: Checkout the test branch
         uses: actions/checkout@v4
         with:
-          ref: mejora-velocidad
+          ref: mejoras-contacto-servicios
           persist-credentials: true
 
       - name: Set up Node
@@ -63,5 +63,5 @@ jobs:
             echo "Generated assets already up-to-date"
           else
             git commit -m "Build verified production frontend [skip ci]"
-            git push origin HEAD:mejora-velocidad
+            git push origin HEAD:mejoras-contacto-servicios
           fi
