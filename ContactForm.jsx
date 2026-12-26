@@ -72,6 +72,16 @@ function ContactForm() {
   ];
   const interestLabel = (id) => (interests.find((i) => i[0] === id) || [])[1] || id;
 
+  // Sólo etiquetas de origen previamente definidas; no recogemos URLs
+  // completas, cookies, parámetros arbitrarios ni información de navegación.
+  const sourceNames = {
+    "pagina-entrenamiento": "Página de entrenamiento online",
+    "pagina-nutricion": "Página de nutrición deportiva",
+  };
+  const sourceCode = new URLSearchParams(window.location.search).get("origen");
+  const sourceLabel = sourceNames[sourceCode] || "Portada / acceso sin origen identificado";
+  const emailSubject = `Nueva consulta web · ${interestLabel(interest)} · Aitziber Running Coach`;
+
   const distances = ["10K", "21K", "42K", "Trail", "Iniciación", "Otro"];
 
   const onSubmit = async (e) => {
@@ -82,6 +92,8 @@ function ContactForm() {
     const data = new FormData(form);
     data.set("distancia", distance);
     data.set("interes", interestLabel(interest));
+    data.set("origen_consulta", sourceLabel);
+    data.set("subject", emailSubject);
     try {
       const res = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
@@ -287,10 +299,11 @@ function ContactForm() {
           >
             {/* web3forms config — hidden */}
             <input type="hidden" name="access_key" value={WEB3FORMS_KEY} />
-            <input type="hidden" name="subject" value="Nuevo contacto desde aitziberrunningcoach.com" />
+            <input type="hidden" name="subject" value={emailSubject} />
             <input type="hidden" name="from_name" value="Web Aitziber Running Coach" />
             <input type="hidden" name="distancia" value={distance} />
             <input type="hidden" name="interes" value={interestLabel(interest)} />
+            <input type="hidden" name="origen_consulta" value={sourceLabel} />
             {/* honeypot — anti-spam */}
             <input type="checkbox" name="botcheck" tabIndex="-1" style={{ display: "none" }} aria-hidden="true" />
 
