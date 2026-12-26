@@ -360,6 +360,7 @@ function ContactForm() {
                     <button
                       key={id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => setInterest(id)}
                       style={{
                         cursor: "pointer",
