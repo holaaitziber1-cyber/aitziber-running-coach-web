@@ -26,14 +26,33 @@
     } catch (e) { /* La elección funciona en esta página sin persistencia. */ }
   }
 
+  function pageLocationForAnalytics() {
+    // Conservamos etiquetas de campaña válidas, pero no los parámetros de
+    // contacto (servicio/origen) ni otros datos que puedan identificar a nadie.
+    var clean = new URL(location.origin + location.pathname);
+    var params = new URLSearchParams(location.search);
+    ["utm_source", "utm_medium", "utm_campaign"].forEach(function (name) {
+      var value = params.get(name);
+      if (value && /^[a-z0-9_-]{1,60}$/i.test(value)) clean.searchParams.set(name, value);
+    });
+    return clean.href;
+  }
+
   function enableAnalytics() {
     if (choice !== "accepted" || analyticsLoaded) return;
     analyticsLoaded = true;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
 
-    // No activamos publicidad ni personalización de anuncios.
+    // Por defecto, denegado. En modo básico no se carga ninguna etiqueta
+    // hasta el consentimiento; entonces se actualiza exclusivamente analítica.
     window.gtag("consent", "default", {
+      analytics_storage: "denied",
+      ad_storage: "denied",
+      ad_user_data: "denied",
+      ad_personalization: "denied"
+    });
+    window.gtag("consent", "update", {
       analytics_storage: "granted",
       ad_storage: "denied",
       ad_user_data: "denied",
@@ -45,7 +64,7 @@
       allow_ad_personalization_signals: false,
       cookie_expires: 15552000,
       cookie_update: false,
-      page_location: location.origin + location.pathname,
+      page_location: pageLocationForAnalytics(),
       page_title: document.title
     });
     var tag = document.createElement("script");
