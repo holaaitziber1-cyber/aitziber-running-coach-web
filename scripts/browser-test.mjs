@@ -124,6 +124,101 @@ try {
     }
     await page.close();
   }
+
+  // Consent flow: Google tag must never load before an affirmative decision.
+  // All external Analytics requests and form submissions are intercepted.
+  const privacyPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  let tagRequests = 0;
+  let formRequests = 0;
+  await privacyPage.route(/googletagmanager\.com\/gtag\/js/, (route) => {
+    tagRequests++;
+    return route.fulfill({ status: 200, contentType: "application/javascript", body: "" });
+  });
+  await privacyPage.route(/google-analytics\.com\/g\/collect/, (route) =>
+    route.fulfill({ status: 204, body: "" }));
+  await privacyPage.route("https://api.web3forms.com/submit", (route) => {
+    formRequests++;
+    return route.fulfill({ status: 200, contentType: "application/json",
+      body: JSON.stringify({ success: true }) });
+  });
+
+  await privacyPage.goto(url, { waitUntil: "load" });
+  await privacyPage.locator(".arc-cookie-panel").waitFor({ state: "visible" });
+  assert.equal(tagRequests, 0, "Never fetch GA tag before consent");
+  assert.equal(await privacyPage.locator(".arc-cookie-choice").count(), 2,
+    "Equal acceptance/rejection choices");
+  await privacyPage.locator(".arc-cookie-reject").click();
+  assert.equal(tagRequests, 0, "Reject must not load analytics");
+  await privacyPage.reload({ waitUntil: "load" });
+  assert.equal(await privacyPage.locator(".arc-cookie-panel").isVisible(), false);
+  assert.equal(await privacyPage.locator(".arc-cookie-manage").isVisible(), true);
+  assert.equal(tagRequests, 0, "Rejection must persist across page reloads");
+
+  await privacyPage.locator(".arc-cookie-manage").click();
+  assert.equal(await privacyPage.locator("#arc-analytics-check").isChecked(), false);
+  await privacyPage.locator("#arc-analytics-check").check();
+  await privacyPage.locator(".arc-cookie-save").click();
+  await privacyPage.waitForFunction(() => !!document.querySelector('script[src*="googletagmanager.com/gtag/js"]'));
+  assert.equal(tagRequests, 1, "Accept loads tag once");
+  assert.ok((await privacyPage.evaluate(() => localStorage.getItem("arc_analytics_consent_v1"))).includes("accepted"));
+  const consentCommands = await privacyPage.evaluate(() => (window.dataLayer || [])
+    .filter(args => args[0] === "consent").map(args => Array.from(args)));
+  assert.equal(consentCommands[0][1], "default");
+  assert.equal(consentCommands[0][2].analytics_storage, "denied");
+  assert.equal(consentCommands[1][1], "update");
+  assert.equal(consentCommands[1][2].analytics_storage, "granted");
+  assert.equal(consentCommands[1][2].ad_storage, "denied");
+
+  // Campaign tags are permitted, but internal contact parameters and untrusted
+  // query values are never forwarded to Analytics.
+  await privacyPage.goto(url + "index.html?utm_source=instagram&utm_medium=social&utm_campaign=media_12semanas&email=private%40example.invalid", { waitUntil: "load" });
+  const cleanLocation = await privacyPage.evaluate(() => {
+    const config = (window.dataLayer || []).find(args => args[0] === "config");
+    return config && config[2].page_location;
+  });
+  assert.match(cleanLocation, /utm_source=instagram/);
+  assert.match(cleanLocation, /utm_medium=social/);
+  assert.match(cleanLocation, /utm_campaign=media_12semanas/);
+  assert.ok(!cleanLocation.includes("email"), "No untrusted parameters in analytics URL");
+
+  // No personal information should enter the GA event, only fixed category codes.
+  await privacyPage.goto(url + "index.html?servicio=nutri&origen=pagina-nutricion#contacto", { waitUntil: "load" });
+  await privacyPage.locator('#root form input[name="nombre"]').waitFor({ state: "visible", timeout: 45000 });
+  assert.equal(await privacyPage.locator(".arc-cookie-panel").isVisible(), false);
+  assert.equal(await privacyPage.locator('#root form input[name="interes"]').inputValue(), "Sólo nutrición");
+  await privacyPage.locator('#root form input[name="nombre"]').fill("Prueba");
+  await privacyPage.locator('#root form input[name="email"]').fill("prueba@example.invalid");
+  await privacyPage.locator('#root form input[name="telefono"]').fill("600000000");
+  await privacyPage.locator('#root form textarea[name="mensaje"]').fill("Mensaje de prueba automatizada sin información real.");
+  await privacyPage.locator('#root form input[name="aceptacion_privacidad"]').check();
+  await privacyPage.locator('#root form button[type="submit"]').click();
+  await privacyPage.locator("#root").getByText("Recibido. Te respondo en menos de 24 horas.").waitFor();
+  assert.equal(formRequests, 1, "One intercepted test form submission");
+  const lead = await privacyPage.evaluate(() => {
+    return (window.dataLayer || []).filter(args => args[0] === "event" && args[1] === "generate_lead")
+      .map(args => Array.from(args));
+  });
+  assert.equal(lead.length, 1, "Generate lead only after a successful form submit");
+  assert.equal(lead[0][2].service_type, "nutri");
+  assert.equal(lead[0][2].source_page, "pagina-nutricion");
+  assert.ok(!JSON.stringify(lead).includes("prueba@example.invalid"), "Never send email to analytics");
+  assert.ok(!JSON.stringify(lead).includes("Mensaje de prueba"), "Never send message text to analytics");
+
+  // Withdrawal must remove the tag from subsequent page loads.
+  await privacyPage.locator(".arc-cookie-manage").click();
+  await privacyPage.locator("#arc-analytics-check").uncheck();
+  const previousTagRequests = tagRequests;
+  await privacyPage.locator(".arc-cookie-save").click();
+  await privacyPage.waitForLoadState("load");
+  await privacyPage.waitForFunction(() => !!document.querySelector(".arc-cookie-manage"));
+  assert.equal(tagRequests, previousTagRequests, "Withdrawal must stop loading the tag");
+  assert.equal(await privacyPage.locator(".arc-cookie-panel").isVisible(), false);
+  assert.equal(await privacyPage.evaluate(() => !!document.querySelector('script[src*="googletagmanager.com/gtag/js"]')), false);
+  await privacyPage.goto(url + "politica-cookies.html", { waitUntil: "load" });
+  assert.equal(await privacyPage.locator(".arc-cookie-manage").isVisible(), true);
+  assert.equal(tagRequests, previousTagRequests);
+  console.log("PASS consent reject/accept/withdraw, lead event and cookie policy");
+  await privacyPage.close();
 } finally {
   if (browser) await browser.close();
   server.kill("SIGTERM");

@@ -101,6 +101,9 @@ function ContactForm() {
       });
       const json = await res.json().catch(() => ({}));
       if (res.ok && json.success) {
+        // El evento se envía únicamente tras confirmación del formulario y
+        // solo si la persona ha aceptado previamente las cookies analíticas.
+        window.ARCAnalytics?.trackLead({ service: interest, origin: sourceCode });
         setStatus("sent");
         form.reset();
       } else {
