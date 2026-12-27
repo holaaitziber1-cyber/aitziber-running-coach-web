@@ -1,0 +1,49 @@
+/* Aviso opt-in de Google Analytics · Aitziber Running Coach */
+#arc-cookies { font-family:var(--font-body,system-ui,sans-serif); color:#2a1b10; }
+#arc-cookies [hidden] { display:none !important; }
+#arc-cookies button { font:700 14px/1.35 var(--font-body,system-ui,sans-serif); cursor:pointer; }
+#arc-cookies button:focus-visible, #arc-cookies a:focus-visible, #arc-cookies input:focus-visible {
+  outline:3px solid #3772b2; outline-offset:3px;
+}
+.arc-cookie-panel {
+  box-sizing:border-box; position:fixed; z-index:9999; bottom:16px; left:50%;
+  transform:translateX(-50%); width:min(950px,calc(100% - 32px));
+  padding:22px 24px; max-height:calc(100vh - 32px); overflow-y:auto;
+  border:1px solid #dbcdb8; border-radius:18px; background:#fffaf2;
+  box-shadow:0 12px 45px rgba(42,27,16,.22);
+}
+.arc-cookie-heading { font:800 21px/1.2 var(--font-display,system-ui,sans-serif); margin:0 0 9px; }
+.arc-cookie-panel p { margin:0; color:#4d3b2b; font-size:14px; line-height:1.55; }
+.arc-cookie-panel a { color:#49311f; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+.arc-cookie-actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:17px; }
+#arc-cookies .arc-cookie-choice {
+  border:2px solid #2a1b10; background:#fffaf2; color:#2a1b10;
+  border-radius:999px; padding:11px 22px; min-height:44px; min-width:138px;
+}
+#arc-cookies .arc-cookie-choice:hover { background:#eee2d0; }
+#arc-cookies .arc-cookie-config {
+  border:0; color:#49311f; background:transparent; min-height:44px;
+  padding:10px 14px; text-decoration:underline; text-underline-offset:3px;
+}
+.arc-cookie-details { margin-top:15px; border-top:1px solid #dfd0bb; padding-top:14px; }
+.arc-cookie-details p { margin-bottom:12px; }
+.arc-cookie-details label { display:flex; align-items:flex-start; gap:10px; font-size:14px; line-height:1.5; }
+.arc-cookie-details input { margin-top:4px; width:17px; height:17px; accent-color:#2a1b10; }
+#arc-cookies .arc-cookie-save {
+  border:1px solid #2a1b10; color:#fffaf2; background:#2a1b10;
+  border-radius:999px; padding:11px 20px; min-height:44px; margin-top:13px;
+}
+#arc-cookies .arc-cookie-manage {
+  position:fixed; z-index:9998; bottom:12px; left:12px;
+  min-height:36px; border:1px solid #bca991; border-radius:999px;
+  background:#fffaf2; color:#2a1b10; padding:7px 14px; font-size:12px;
+  box-shadow:0 4px 12px rgba(42,27,16,.15);
+}
+@media (max-width:620px) {
+  .arc-cookie-panel { bottom:8px; width:calc(100% - 16px); padding:17px 16px; border-radius:14px; }
+  .arc-cookie-heading { font-size:19px; }
+  .arc-cookie-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  #arc-cookies .arc-cookie-choice { min-width:0; width:100%; padding:11px 8px; }
+  #arc-cookies .arc-cookie-config { grid-column:1 / -1; }
+  .arc-cookie-panel p { font-size:13px; }
+}
