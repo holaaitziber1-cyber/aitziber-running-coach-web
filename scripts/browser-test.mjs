@@ -161,6 +161,25 @@ try {
   await privacyPage.waitForFunction(() => !!document.querySelector('script[src*="googletagmanager.com/gtag/js"]'));
   assert.equal(tagRequests, 1, "Accept loads tag once");
   assert.ok((await privacyPage.evaluate(() => localStorage.getItem("arc_analytics_consent_v1"))).includes("accepted"));
+  const consentCommands = await privacyPage.evaluate(() => (window.dataLayer || [])
+    .filter(args => args[0] === "consent").map(args => Array.from(args)));
+  assert.equal(consentCommands[0][1], "default");
+  assert.equal(consentCommands[0][2].analytics_storage, "denied");
+  assert.equal(consentCommands[1][1], "update");
+  assert.equal(consentCommands[1][2].analytics_storage, "granted");
+  assert.equal(consentCommands[1][2].ad_storage, "denied");
+
+  // Campaign tags are permitted, but internal contact parameters and untrusted
+  // query values are never forwarded to Analytics.
+  await privacyPage.goto(url + "index.html?utm_source=instagram&utm_medium=social&utm_campaign=media_12semanas&email=private%40example.invalid", { waitUntil: "load" });
+  const cleanLocation = await privacyPage.evaluate(() => {
+    const config = (window.dataLayer || []).find(args => args[0] === "config");
+    return config && config[2].page_location;
+  });
+  assert.match(cleanLocation, /utm_source=instagram/);
+  assert.match(cleanLocation, /utm_medium=social/);
+  assert.match(cleanLocation, /utm_campaign=media_12semanas/);
+  assert.ok(!cleanLocation.includes("email"), "No untrusted parameters in analytics URL");
 
   // No personal information should enter the GA event, only fixed category codes.
   await privacyPage.goto(url + "index.html?servicio=nutri&origen=pagina-nutricion#contacto", { waitUntil: "load" });
