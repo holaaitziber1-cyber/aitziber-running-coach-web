@@ -155,8 +155,8 @@ try {
   assert.equal(tagRequests, 0, "Rejection must persist across page reloads");
 
   await privacyPage.locator(".arc-cookie-manage").click();
-  assert.equal(await privacyPage.locator(".arc-analytics-check").isChecked(), false);
-  await privacyPage.locator(".arc-analytics-check").check();
+  assert.equal(await privacyPage.locator("#arc-analytics-check").isChecked(), false);
+  await privacyPage.locator("#arc-analytics-check").check();
   await privacyPage.locator(".arc-cookie-save").click();
   await privacyPage.waitForFunction(() => !!document.querySelector('script[src*="googletagmanager.com/gtag/js"]'));
   assert.equal(tagRequests, 1, "Accept loads tag once");
@@ -187,7 +187,7 @@ try {
 
   // Withdrawal must remove the tag from subsequent page loads.
   await privacyPage.locator(".arc-cookie-manage").click();
-  await privacyPage.locator(".arc-analytics-check").uncheck();
+  await privacyPage.locator("#arc-analytics-check").uncheck();
   const previousTagRequests = tagRequests;
   await privacyPage.locator(".arc-cookie-save").click();
   await privacyPage.waitForLoadState("load");
