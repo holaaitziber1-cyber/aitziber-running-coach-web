@@ -126,6 +126,8 @@ function Footer() {
             <a href="aviso-legal.html" style={{ color: "var(--camel-300)", textDecoration: "underline" }}>Aviso legal</a>
             <span aria-hidden>·</span>
             <a href="privacidad-media-maraton.html" style={{ color: "var(--camel-300)", textDecoration: "underline" }}>Privacidad</a>
+            <span aria-hidden>·</span>
+            <a href="politica-cookies.html" style={{ color: "var(--camel-300)", textDecoration: "underline" }}>Cookies</a>
           </span>
         </div>
       </div>
