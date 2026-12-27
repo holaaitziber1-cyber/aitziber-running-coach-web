@@ -1,9 +1,9 @@
-name: Validate consented GA4 measurement and lead events
+name: Build and verify faster website (test branch)
 
 on:
   push:
     branches:
-      - analytics-ga4-consentimiento
+      - mejora-velocidad
   workflow_dispatch:
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
       - name: Checkout the test branch
         uses: actions/checkout@v4
         with:
-          ref: analytics-ga4-consentimiento
+          ref: mejora-velocidad
           persist-credentials: true
 
       - name: Set up Node
@@ -63,5 +63,5 @@ jobs:
             echo "Generated assets already up-to-date"
           else
             git commit -m "Build verified production frontend [skip ci]"
-            git push origin HEAD:analytics-ga4-consentimiento
+            git push origin HEAD:mejora-velocidad
           fi
